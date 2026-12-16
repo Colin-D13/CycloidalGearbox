@@ -1,0 +1,11 @@
+{
+	"autodeskProduct": "Fusion360",
+	"type": "script",
+	"author": "woodenCariper (multi-disc fork)",
+	"version": "2.0.0",
+	"description":{
+		"":	"Creates a cycloidal gearbox with 1..N phase-shifted discs, ring pins, output pins and eccentric cams"
+	},
+	"supportedOS": "windows|mac",
+	"editEnabled": true
+}

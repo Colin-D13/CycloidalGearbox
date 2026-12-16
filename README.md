@@ -1,3 +1,15 @@
+# Multi-disc fork
+Fork of woodenCaliper/CycloidalDrive (MIT). Run **CycloidalGearbox** from Scripts and Add-Ins.
+* 1 to 8 discs, spaced 360/n deg on the eccentric; each disc's profile is turned -phase/ratio so all discs mesh and share the output pins
+* Sliders with live 3D (or 2D outline) preview; OK keeps the previewed result
+* Rerun the tool to edit a gearbox it made: pick it under "Gearbox" (defaults to the selected/latest one); it is rebuilt in place (one timeline group per gearbox, inputs stored in the design)
+* Clearance slider: gap at teeth/ring pins and output pins/holes
+* 3D bodies: discs, ring pins, output pins, one eccentric cam per disc
+* Disc profile is a closed cubic B-spline through equal-arc-length points (within 0.001 mm of the exact curve at 20 pts/tooth); builds in ~1-3 s
+* Errors go to `error.log` next to the script
+
+---
+
 # Fusion360 script for creating Cycloidal Drive sketch
 This can create part of cycloidal drive
 * Cycloida gear (gray)
