@@ -1,6 +1,6 @@
 # Cycloidal gearbox generator for Fusion 360 (multi-disc fork).
 # Based on woodenCaliper/CycloidalDrive (MIT). The cycloid math below is the original's;
-# this fork adds 1..N phase-shifted discs, 3D bodies (discs, ring pins, output pins, eccentric cams),
+# this fork adds 1 to N phase-shifted discs, 3D bodies (discs, ring pins, output pins, eccentric cams),
 # clearance, slider inputs with live preview, and re-editing a gearbox it made earlier.
 import adsk.core, adsk.fusion, traceback
 import math, json, os
@@ -299,7 +299,7 @@ class CycloidalReducer():
         return bisectionMethod(f, upperP, currentP, self.pointError)
 
     ## トロコイド曲線の点をプロット
-    # @return (list of [x,y], centor)
+    # @return (list of [x,y], centre)
     def getTrochoidPoints(self, pointNum, shift=False):
         centor = [self.eccentricAmount,0] if shift else [0,0]
         lastPOneThooth = 2*math.pi/self.trochoidalGearThoothNum
@@ -316,7 +316,7 @@ class CycloidalReducer():
         return (points, centor)
 
     ## トロコイド並行曲線の点のプロット
-    # @return (list of [x,y], centor)
+    # @return (list of [x,y], centre)
     def getTrochoidParallelCurvePoints(self, pointNum, shift=True):
         centor = [self.eccentricAmount,0] if shift else [0,0]
         lastPOneThooth = 2*math.pi/self.trochoidalGearThoothNum
@@ -339,7 +339,7 @@ class CycloidalReducer():
             points.append([self.fxp(p)+centor[0], self.fyp(p)+centor[1]])
         return (points, centor)
 
-    # @return [list of ringPins centorXY, radius]
+    # @return [list of ring pin centre XY, radius]
     def getOutpinPoints(self):
         points = []
         for i in range(self.ringPinNum):
@@ -449,7 +449,7 @@ def checkParams(p):
         errs.append("Eccentric amount and ring pin sizes must be > 0.")
         return errs, info
     if p.ecc*p.ringPinNum >= p.pinPD/2.0:
-        errs.append("Eccentric too large: eccentric x pin count must be < pin pitch radius "
+        errs.append("Eccentric too large: eccentric x pin count must be less than the pin pitch radius "
                     "(max {:.2f} mm here).".format(p.pinPD/2.0/p.ringPinNum*10))
         return errs, info
     try:
@@ -489,11 +489,11 @@ def checkParams(p):
             errs.append("Output pin sizes must be > 0.")
         else:
             if posR + holeR >= rootR:
-                errs.append("Output holes break through the disc edge: shrink pin circle or pin dia.")
+                errs.append("Output holes break through the disc edge: shrink the pin circle or pin diameter.")
             if p.drawCenter and posR - holeR <= p.centerD/2.0:
                 errs.append("Output holes overlap the centre hole.")
             if p.outN > 1 and 2*posR*math.sin(math.pi/p.outN) <= holeD:
-                errs.append("Output holes overlap each other: fewer/smaller pins or bigger pin circle.")
+                errs.append("Output holes overlap each other: use fewer or smaller pins, or a bigger pin circle.")
     if p.bodies:
         if p.discT <= 0:
             errs.append("Disc thickness must be > 0.")
@@ -796,7 +796,7 @@ def createInputs(inputs, instances, defaultTarget):
     t.addImageCommandInput(ID_IMG_MAIN, "", os.path.join(HERE, "image", "cyclo_nec.png")).isFullWidth = True
     intSlider(t, ID_RATIO, "Reduction ratio", 10, 2, 60, "Ratio = disc teeth. Ring pins = ratio + 1.")
     intSlider(t, ID_DISC_N, "Number of discs", 2, 1, 8,
-              "Discs are spaced 360/n degrees around the eccentric. 2+ discs balance the gearbox.")
+              "Discs are spaced 360/n degrees around the eccentric. Two or more discs balance the gearbox.")
     mmSlider(t, ID_ECC,    "Eccentric amount",        2,   0.1, 15,  0.05)
     mmSlider(t, ID_PIN_D,  "Ring pin diameter",       10,  1,   40,  0.1)
     mmSlider(t, ID_PIN_PD, "Ring pin pitch diameter", 80,  10,  400, 0.5)
