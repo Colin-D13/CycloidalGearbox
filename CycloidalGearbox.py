@@ -48,7 +48,7 @@ SAVED_IDS = [ID_RATIO, ID_DISC_N, ID_ECC, ID_PIN_D, ID_PIN_PD, ID_PLOT, ID_CLEAR
              ID_CH_DRAW, ID_CH_D, ID_OUT_DRAW, ID_OUT_N, ID_OUT_D, ID_OUT_PD,
              ID_BODIES, ID_DISC_T, ID_DISC_GAP, ID_OVERHANG, ID_CAMS, ID_CAM_D]
 
-PREVIEW_MODES = ["Live 3D", "Live 2D outline (fastest)", "Off"]
+PREVIEW_MODES = ["Live 3D", "Live 2D outline (faster)", "Off"]
 NEW_ITEM = "New gearbox"
 
 _app = None
@@ -118,24 +118,24 @@ class CycloidalReducer():
     ##
     # @brief パラメータの設定
     # @param ringPinNum 外ピンの数
-    # @param riingPinRadius 外ピン半径
+    # @param ringPinRadius 外ピン半径
     # @param ringPinPitchRadius 外ピンの配置半径
     # @param eccentricAmount 偏心量
     def __init__(self, ringPinNum, ringPinRadius, ringPinPitchRadius, eccentricAmount):
         if(ringPinNum<2) or (ringPinRadius<=0) \
             or (ringPinPitchRadius<=0) or (eccentricAmount<=0):
-            raise ValueError("invalid argument")
+            raise ValueError("invalid argument (pin count must be at least 2, sizes greater than 0)")
 
         self.ringPinNum              = ringPinNum           #外ピン数
         self.ringPinRadius           = ringPinRadius        #外歯半径
         self.ringPinPitchRadius      = ringPinPitchRadius   #外ピン配置半径
 
-        self.trochoidalGearThoothNum = ringPinNum-1         #内歯数
+        self.trochoidalGearToothNum  = ringPinNum-1         #内歯数
         self.eccentricAmount         = eccentricAmount      #偏心量
-        self.reducationRatio = self.trochoidalGearThoothNum / (self.ringPinNum - self.trochoidalGearThoothNum)#減速比
+        self.reductionRatio = self.trochoidalGearToothNum / (self.ringPinNum - self.trochoidalGearToothNum)#減速比
 
-        self.rm = self.ringPinPitchRadius/(self.reducationRatio+1)  #定円半径
-        self.rc = self.rm*self.reducationRatio                      #動円半径
+        self.rm = self.ringPinPitchRadius/(self.reductionRatio+1)  #定円半径
+        self.rc = self.rm*self.reductionRatio                      #動円半径
         self.rd = self.eccentricAmount                              #動円の描画半径
         self.d  = self.ringPinRadius                                #オフセット量
 
@@ -259,10 +259,10 @@ class CycloidalReducer():
         return (dxp*ddyp - ddxp*dyp)/(dxp**2+dyp**2) - (xp*dyp - dxp*yp)/(xp**2+yp**2)
     ## Get minimum pressure angle
     def getMinimumPressureAngle(self):
-        lastPOneThooth = 2*math.pi/self.trochoidalGearThoothNum
+        lastPOneTooth = 2*math.pi/self.trochoidalGearToothNum
         maxError=0.00001
-        # minP = numericalAnalysis(self.dfa, lastPOneThooth/4.0, maxError)
-        minP = bisectionMethod(self.dfa, lastPOneThooth/2, 0, maxError)
+        # minP = numericalAnalysis(self.dfa, lastPOneTooth/4.0, maxError)
+        minP = bisectionMethod(self.dfa, lastPOneTooth/2, 0, maxError)
         minAngle = self.fa(minP)
         return minAngle if minAngle<=math.pi/2.0 else math.pi-minAngle
 
@@ -301,46 +301,46 @@ class CycloidalReducer():
     ## トロコイド曲線の点をプロット
     # @return (list of [x,y], centre)
     def getTrochoidPoints(self, pointNum, shift=False):
-        centor = [self.eccentricAmount,0] if shift else [0,0]
-        lastPOneThooth = 2*math.pi/self.trochoidalGearThoothNum
-        pOneThooth = [i*lastPOneThooth/pointNum for i in range(pointNum)]
+        centre = [self.eccentricAmount,0] if shift else [0,0]
+        lastPOneTooth = 2*math.pi/self.trochoidalGearToothNum
+        pOneTooth = [i*lastPOneTooth/pointNum for i in range(pointNum)]
 
         #残りの歯の点をコピー&回転で作る
-        pAllThooth = []
-        for i in range(self.trochoidalGearThoothNum):
-            pAllThooth += [i*lastPOneThooth+p for p in pOneThooth]
+        pAllTooth = []
+        for i in range(self.trochoidalGearToothNum):
+            pAllTooth += [i*lastPOneTooth+p for p in pOneTooth]
 
         points=[]
-        for p in pAllThooth:
-            points.append([self.fxa(p)+centor[0], self.fya(p)+centor[1]])
-        return (points, centor)
+        for p in pAllTooth:
+            points.append([self.fxa(p)+centre[0], self.fya(p)+centre[1]])
+        return (points, centre)
 
     ## トロコイド並行曲線の点のプロット
     # @return (list of [x,y], centre)
     def getTrochoidParallelCurvePoints(self, pointNum, shift=True):
-        centor = [self.eccentricAmount,0] if shift else [0,0]
-        lastPOneThooth = 2*math.pi/self.trochoidalGearThoothNum
+        centre = [self.eccentricAmount,0] if shift else [0,0]
+        lastPOneTooth = 2*math.pi/self.trochoidalGearToothNum
 
-        perimeterOneThooth = self.getPerimeter(lastPOneThooth, 0, 1000)/pointNum
-        self.pointError = perimeterOneThooth/pointNum/1000000
+        perimeterOneTooth = self.getPerimeter(lastPOneTooth, 0, 1000)/pointNum
+        self.pointError = perimeterOneTooth/pointNum/1000000
 
-        pOneThooth=[0]
+        pOneTooth=[0]
         for i in range(pointNum)[1:]:
-            px = pOneThooth[-1]
-            pOneThooth.append( self.getConstDistancePoint(px, perimeterOneThooth, lastPOneThooth) )
+            px = pOneTooth[-1]
+            pOneTooth.append( self.getConstDistancePoint(px, perimeterOneTooth, lastPOneTooth) )
 
         #残りの歯の点をコピー&回転で作る
-        pAllThooth = []
-        for i in range(self.trochoidalGearThoothNum):
-            pAllThooth += [i*lastPOneThooth+p for p in pOneThooth]
+        pAllTooth = []
+        for i in range(self.trochoidalGearToothNum):
+            pAllTooth += [i*lastPOneTooth+p for p in pOneTooth]
 
         points=[]
-        for p in pAllThooth:
-            points.append([self.fxp(p)+centor[0], self.fyp(p)+centor[1]])
-        return (points, centor)
+        for p in pAllTooth:
+            points.append([self.fxp(p)+centre[0], self.fyp(p)+centre[1]])
+        return (points, centre)
 
     # @return [list of ring pin centre XY, radius]
-    def getOutpinPoints(self):
+    def getRingPinPoints(self):
         points = []
         for i in range(self.ringPinNum):
             theta = 2*math.pi * (i/self.ringPinNum)
@@ -398,7 +398,7 @@ def profilePoints(cr, pointsPerTooth, oversample=40):
     """Disc profile points (disc-centred), equally spaced along the curve. Same result as the
     original getTrochoidParallelCurvePoints but O(n) (dense sample + arc-length resample),
     fast enough to rerun on every slider move."""
-    Z = cr.trochoidalGearThoothNum
+    Z = cr.trochoidalGearToothNum
     last = 2*math.pi/Z
     m = pointsPerTooth*oversample
     ps = [last*k/m for k in range(m + 1)]
@@ -438,7 +438,7 @@ def stackHeight(p):
 
 def discRootRadius(cr, samples=400):
     """Smallest distance from disc centre to its tooth profile (sampled)."""
-    last = 2*math.pi/cr.trochoidalGearThoothNum
+    last = 2*math.pi/cr.trochoidalGearToothNum
     return min(math.hypot(cr.fxp(last*k/samples), cr.fyp(last*k/samples)) for k in range(samples + 1))
 
 
@@ -446,11 +446,11 @@ def checkParams(p):
     """Returns (errors, infoLines)."""
     errs, info = [], []
     if p.ecc <= 0 or p.pinD <= 0 or p.pinPD <= 0:
-        errs.append("Eccentric amount and ring pin sizes must be > 0.")
+        errs.append("Eccentric amount and ring pin sizes must be greater than 0.")
         return errs, info
     if p.ecc*p.ringPinNum >= p.pinPD/2.0:
-        errs.append("Eccentric too large: eccentric x pin count must be less than the pin pitch radius "
-                    "(max {:.2f} mm here).".format(p.pinPD/2.0/p.ringPinNum*10))
+        errs.append("Eccentric amount is too large: it must be under {:.2f} mm for this pin count "
+                    "and pitch diameter.".format(p.pinPD/2.0/p.ringPinNum*10))
         return errs, info
     try:
         if p.clear < 0:
@@ -458,49 +458,49 @@ def checkParams(p):
             return errs, info
         cr = profileReducer(p)
         if cr.hasSingularPoint():
-            errs.append("Profile would self-intersect: reduce ring pin diameter, clearance or eccentric amount.")
+            errs.append("The disc profile would intersect itself: reduce the ring pin diameter, clearance or eccentric amount.")
             return errs, info
     except (ValueError, ZeroDivisionError) as e:
-        errs.append("Invalid parameters: " + str(e))
+        errs.append("Invalid parameters: {}.".format(e))
         return errs, info
 
     if 2*(p.pinPD/2.0)*math.sin(math.pi/p.ringPinNum) <= p.pinD:
-        errs.append("Ring pins overlap each other.")
+        errs.append("Ring pins overlap each other: use a smaller pin diameter or a bigger pitch diameter.")
 
     try:
-        info.append("Min pressure angle: {:.1f} deg".format(cr.getMinimumPressureAngle()*180/math.pi))
+        info.append("Minimum pressure angle: {:.1f}°".format(cr.getMinimumPressureAngle()*180/math.pi))
     except Exception:
         pass
-    info.append("Ratio {}:1 ({} ring pins), {} disc(s) at {:.0f} deg spacing".format(
-        p.toothNum, p.ringPinNum, p.discNum, 360.0/p.discNum))
-    info.append("Clearance {:.2f} mm at teeth/ring pins and output pins/holes".format(p.clear*10))
+    discs = "1 disc" if p.discNum == 1 else "{} discs, {:.0f}° apart".format(p.discNum, 360.0/p.discNum)
+    info.append("Ratio {}:1, {} ring pins, {}".format(p.toothNum, p.ringPinNum, discs))
+    info.append("Clearance: {:.2f} mm (teeth to ring pins, output pins to holes)".format(p.clear*10))
 
     rootR = discRootRadius(cr)
     if p.drawCenter:
         if p.centerD <= 0:
-            errs.append("Centre hole diameter must be > 0.")
+            errs.append("Centre hole diameter must be greater than 0.")
         elif p.centerD/2.0 >= rootR:
-            errs.append("Centre hole is larger than the disc.")
+            errs.append("Centre hole is too big: it cuts into the disc teeth.")
     if p.drawOutput:
         holeD = outputHoleDia(p)
         holeR, posR = holeD/2.0, p.outPD/2.0
-        info.append("Output hole dia = pin + 2 x (eccentric + clearance) = {:.2f} mm".format(holeD*10))
+        info.append("Output hole diameter: {:.2f} mm (pin + 2 × (eccentric + clearance))".format(holeD*10))
         if p.outPinD <= 0 or p.outPD <= 0:
-            errs.append("Output pin sizes must be > 0.")
+            errs.append("Output pin sizes must be greater than 0.")
         else:
             if posR + holeR >= rootR:
                 errs.append("Output holes break through the disc edge: shrink the pin circle or pin diameter.")
             if p.drawCenter and posR - holeR <= p.centerD/2.0:
-                errs.append("Output holes overlap the centre hole.")
+                errs.append("Output holes overlap the centre hole: use a bigger pin circle or a smaller centre hole.")
             if p.outN > 1 and 2*posR*math.sin(math.pi/p.outN) <= holeD:
                 errs.append("Output holes overlap each other: use fewer or smaller pins, or a bigger pin circle.")
     if p.bodies:
         if p.discT <= 0:
-            errs.append("Disc thickness must be > 0.")
+            errs.append("Disc thickness must be greater than 0.")
         if p.discGap < 0 or p.overhang < 0:
-            errs.append("Gap and pin overhang can't be negative.")
+            errs.append("Disc gap and pin overhang can't be negative.")
         if p.cams and p.camD <= 0:
-            errs.append("Cam diameter must be > 0.")
+            errs.append("Cam diameter must be greater than 0.")
     return errs, info
 
 
@@ -562,7 +562,7 @@ def closedProfileCurve(points):
 
 
 def mmStr(cm):
-    return "{:.3g}mm".format(cm*10)
+    return "{:.3g} mm".format(cm*10)
 
 
 # =====================================================================
@@ -571,7 +571,7 @@ def mmStr(cm):
 def buildGearbox(p, instName):
     design = adsk.fusion.Design.cast(_app.activeProduct)
     parent = design.activeComponent
-    top = newComponent(parent, "{} ({}-1, {} disc)".format(instName, p.toothNum, p.discNum))
+    top = newComponent(parent, "{} ({}:1, {} disc{})".format(instName, p.toothNum, p.discNum, "" if p.discNum == 1 else "s"))
     if top != parent:
         top.attributes.add(INST_GROUP, "instance", instName)
 
@@ -587,7 +587,7 @@ def buildGearbox(p, instName):
         delta, center, profileRot = discLayout(p, i)
         comp = newComponent(top, "Disc {}".format(i + 1))
         sk = comp.sketches.add(comp.xYConstructionPlane)
-        sk.name = "Disc {} (phase {:.0f}deg, ea {}, clr {})".format(i + 1, math.degrees(delta), mmStr(p.ecc), mmStr(p.clear))
+        sk.name = "Disc {} (phase {:.0f}°, eccentric {}, clearance {})".format(i + 1, math.degrees(delta), mmStr(p.ecc), mmStr(p.clear))
         sk.isComputeDeferred = True
         sk.sketchCurves.sketchFixedSplines.addByNurbsCurve(
             closedProfileCurve(discProfilePoints(localPts, center, profileRot)))
@@ -603,7 +603,7 @@ def buildGearbox(p, instName):
     # --- ring pins ---
     comp = newComponent(top, "Ring pins")
     sk = comp.sketches.add(comp.xYConstructionPlane)
-    sk.name = "Ring pins (rpd {}, rppd {})".format(mmStr(p.pinD), mmStr(p.pinPD))
+    sk.name = "Ring pins (Ø{} on Ø{})".format(mmStr(p.pinD), mmStr(p.pinPD))
     sk.isComputeDeferred = True
     addCircles(sk, circlePositions(p.ringPinNum, p.pinPD/2.0), p.pinD/2.0)
     sk.isComputeDeferred = False
@@ -614,7 +614,7 @@ def buildGearbox(p, instName):
     if p.drawOutput:
         comp = newComponent(top, "Output pins")
         sk = comp.sketches.add(comp.xYConstructionPlane)
-        sk.name = "Output pins (d {}, pcd {})".format(mmStr(p.outPinD), mmStr(p.outPD))
+        sk.name = "Output pins (Ø{} on Ø{})".format(mmStr(p.outPinD), mmStr(p.outPD))
         sk.isComputeDeferred = True
         addCircles(sk, outPos, p.outPinD/2.0)
         sk.isComputeDeferred = False
@@ -627,7 +627,7 @@ def buildGearbox(p, instName):
         for i in range(p.discNum):
             delta, center, _ = discLayout(p, i)
             sk = comp.sketches.add(comp.xYConstructionPlane)
-            sk.name = "Cam {} (phase {:.0f}deg)".format(i + 1, math.degrees(delta))
+            sk.name = "Cam {} (phase {:.0f}°)".format(i + 1, math.degrees(delta))
             addCircles(sk, [center], p.camD/2.0)
             extrude(comp, sk.profiles.item(0), i*pitchZ, p.discT, "Cam {}".format(i + 1))
     return top
@@ -786,46 +786,52 @@ def createInputs(inputs, instances, defaultTarget):
     dd.listItems.add(NEW_ITEM, defaultTarget == NEW_ITEM)
     for n in instances:
         dd.listItems.add(n, n == defaultTarget)
-    dd.tooltip = "Pick an existing gearbox to edit it in place, or make a new one."
+    dd.tooltip = "Pick a gearbox this tool made to edit it in place, or choose New gearbox."
     pv = inputs.addDropDownCommandInput(ID_PREVIEW, "Preview", adsk.core.DropDownStyles.TextListDropDownStyle)
     for k, m in enumerate(PREVIEW_MODES):
         pv.listItems.add(m, k == 0)
-    pv.tooltip = "Live 3D rebuilds the bodies on every change; 2D outline only redraws the sketches (faster)."
+    pv.tooltip = "Live 3D rebuilds the bodies on every change. Live 2D only redraws the sketches, which is faster; OK still builds the bodies."
 
-    t = inputs.addTabCommandInput(ID_TAB_MAIN, "Gearbox").children
+    t = inputs.addTabCommandInput(ID_TAB_MAIN, "Drive").children
     t.addImageCommandInput(ID_IMG_MAIN, "", os.path.join(HERE, "image", "cyclo_nec.png")).isFullWidth = True
-    intSlider(t, ID_RATIO, "Reduction ratio", 10, 2, 60, "Ratio = disc teeth. Ring pins = ratio + 1.")
+    intSlider(t, ID_RATIO, "Reduction ratio", 10, 2, 60,
+              "Ratio N:1. Each disc has N teeth and there are N + 1 ring pins.")
     intSlider(t, ID_DISC_N, "Number of discs", 2, 1, 8,
               "Discs are spaced 360/n degrees around the eccentric. Two or more discs balance the gearbox.")
-    mmSlider(t, ID_ECC,    "Eccentric amount",        2,   0.1, 15,  0.05)
+    mmSlider(t, ID_ECC,    "Eccentric amount",        2,   0.1, 15,  0.05,
+             "Offset of the disc centre from the input shaft. Bigger teeth, but more wobble.")
     mmSlider(t, ID_PIN_D,  "Ring pin diameter",       10,  1,   40,  0.1)
-    mmSlider(t, ID_PIN_PD, "Ring pin pitch diameter", 80,  10,  400, 0.5)
+    mmSlider(t, ID_PIN_PD, "Ring pin pitch diameter", 80,  10,  400, 0.5,
+             "Diameter of the circle through the centres of the ring pins.")
     mmSlider(t, ID_CLEAR,  "Clearance",               0.15, 0,  1,   0.01,
-             "Gap between disc teeth and ring pins, and between output pins and disc holes. "
-             "~0.1-0.2 mm for 3D prints, 0 = exact theoretical profile.")
-    intSlider(t, ID_PLOT, "Spline points per tooth", 20, 5, 80, "More = smoother profile, slower preview.")
+             "Gap between the disc teeth and ring pins, and between the output pins and disc holes. "
+             "Use about 0.1-0.2 mm for 3D prints, or 0 for the exact theoretical profile.")
+    intSlider(t, ID_PLOT, "Spline points per tooth", 20, 5, 80,
+              "More points give a smoother profile but a slower preview. 20 is within 0.001 mm.")
     st = t.addTextBoxCommandInput(ID_STATUS, "", "", 7, True)
     st.isFullWidth = True
 
-    t = inputs.addTabCommandInput(ID_TAB_DISC, "Holes / pins").children
+    t = inputs.addTabCommandInput(ID_TAB_DISC, "Holes and pins").children
     t.addImageCommandInput(ID_IMG_DISC, "", os.path.join(HERE, "image", "cyclo_opt.png")).isFullWidth = True
     g = t.addGroupCommandInput("grp_center", "Centre (bearing) hole").children
     g.addBoolValueInput(ID_CH_DRAW, "Draw centre hole", True, "", True)
-    mmSlider(g, ID_CH_D, "Diameter", 16, 1, 200, 0.1)
+    mmSlider(g, ID_CH_D, "Diameter", 16, 1, 200, 0.1, "Hole in the middle of each disc for the eccentric bearing.")
     g = t.addGroupCommandInput("grp_output", "Output pins and disc holes").children
-    g.addBoolValueInput(ID_OUT_DRAW, "Draw output pins/holes", True, "", True)
+    g.addBoolValueInput(ID_OUT_DRAW, "Draw output pins and holes", True, "", True)
     intSlider(g, ID_OUT_N, "Pin count", 8, 2, 30)
-    mmSlider(g, ID_OUT_D,  "Pin diameter",        8,  1, 60,  0.1)
-    mmSlider(g, ID_OUT_PD, "Pin circle diameter", 42, 5, 350, 0.5)
+    mmSlider(g, ID_OUT_D,  "Pin diameter",        8,  1, 60,  0.1,
+             "The disc holes are sized from this, the eccentric amount and the clearance.")
+    mmSlider(g, ID_OUT_PD, "Pin circle diameter", 42, 5, 350, 0.5,
+             "Diameter of the circle through the centres of the output pins.")
 
-    t = inputs.addTabCommandInput(ID_TAB_3D, "3D").children
-    t.addBoolValueInput(ID_BODIES, "Create 3D bodies", True, "", True)
+    t = inputs.addTabCommandInput(ID_TAB_3D, "3D bodies").children
+    t.addBoolValueInput(ID_BODIES, "Create 3D bodies", True, "", True).tooltip = "Off: sketches only."
     mmSlider(t, ID_DISC_T,   "Disc thickness",          6,   0.5, 50, 0.1)
-    mmSlider(t, ID_DISC_GAP, "Gap between discs",       0.5, 0,   10, 0.05)
-    mmSlider(t, ID_OVERHANG, "Pin overhang (each end)", 2,   0,   30, 0.1)
-    t.addBoolValueInput(ID_CAMS, "Create eccentric cams", True, "", True)
-    c = mmSlider(t, ID_CAM_D, "Cam diameter", 16, 1, 200, 0.1)
-    c.tooltip = "Set to your bearing bore if the centre hole holds a bearing."
+    mmSlider(t, ID_DISC_GAP, "Gap between discs",       0.5, 0,   10, 0.05, "Axial gap between neighbouring discs.")
+    mmSlider(t, ID_OVERHANG, "Pin overhang (each end)", 2,   0,   30, 0.1, "How far the ring and output pins stick out past the disc stack.")
+    t.addBoolValueInput(ID_CAMS, "Create eccentric cams", True, "", True).tooltip = "One cam per disc, each at that disc's phase."
+    mmSlider(t, ID_CAM_D, "Cam diameter", 16, 1, 200, 0.1,
+             "Match the bearing bore if the centre hole holds a bearing, or the centre hole if not.")
 
 
 def saveLastInputs(inputs):
@@ -886,7 +892,7 @@ def showError():
         pass
     if _ui and not _errorShown:
         _errorShown = True
-        _ui.messageBox('Cycloidal gearbox failed (details in {}):\n{}'.format(ERROR_LOG, tb))
+        _ui.messageBox('Cycloidal gearbox hit an error. Details are saved in {}\n\n{}'.format(ERROR_LOG, tb))
 
 
 class CommandCreatedHandler(adsk.core.CommandCreatedEventHandler):

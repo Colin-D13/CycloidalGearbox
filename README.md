@@ -19,7 +19,7 @@ This script can create the parts of a cycloidal drive:
 * Ring pins (yellow)
 * Output disk pins (green)
 
-<img src="./image/cyclo_Discription_Image_opt.png" width="300">
+<img src="./image/cyclo_description_image_opt.png" width="300">
 
 # How to use
 Clone this into:
@@ -30,7 +30,7 @@ Mac – `$HOME/Library/Application Support/Autodesk/Autodesk Fusion 360/API/Scri
 ## Required parameters
 You need at least 5 parameters.
 
-<img src="./image/necessay param image.png" width="300">
+<img src="./image/necessary param image.png" width="300">
 
 #### Reduction ratio
 Reduction ratio = 1 - (number of ring pins / number of cycloidal gear teeth)  
@@ -55,7 +55,7 @@ With too many points, the script runs slowly.
 ## Optional parameters
 If you want to draw more, you can draw a centre hole, surrounding holes and output disk pins.
 
-<img src="./image/optionary param image.png" width="300">
+<img src="./image/optional param image.png" width="300">
 
 #### Draw centre hole (cycloidal gear centre hole)
 If checked, a centre hole is drawn and you can set its diameter.
